@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Threat Alerts{% endblock %}
+{% block page_title %}Threat Alerts{% endblock %}
+{% block content %}
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="metric-card"><div class="metric-icon" style="background:rgba(34,197,94,.12);color:#22c55e;"><i class="bi bi-shield-check"></i></div>
+      <div class="metric-value">{{ counts.low }}</div><div class="metric-label">Low Risk</div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="metric-card"><div class="metric-icon" style="background:rgba(245,158,11,.12);color:#f59e0b;"><i class="bi bi-exclamation-triangle"></i></div>
+      <div class="metric-value">{{ counts.medium }}</div><div class="metric-label">Medium Risk</div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="metric-card"><div class="metric-icon" style="background:rgba(244,63,94,.12);color:#f43f5e;"><i class="bi bi-exclamation-octagon"></i></div>
+      <div class="metric-value">{{ counts.high }}</div><div class="metric-label">High Risk</div></div>
+  </div>
+</div>
+
+<div class="cg-card">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h6 class="text-muted mb-0">All Alerts</h6>
+    <div class="btn-group btn-group-sm">
+      <a href="?" class="btn {% if not risk_filter %}btn-cyan{% else %}btn-outline-cyan{% endif %}">All</a>
+      <a href="?risk=low" class="btn {% if risk_filter == 'low' %}btn-cyan{% else %}btn-outline-cyan{% endif %}">Low</a>
+      <a href="?risk=medium" class="btn {% if risk_filter == 'medium' %}btn-cyan{% else %}btn-outline-cyan{% endif %}">Medium</a>
+      <a href="?risk=high" class="btn {% if risk_filter == 'high' %}btn-cyan{% else %}btn-outline-cyan{% endif %}">High</a>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-cg align-middle">
+      <thead><tr><th>Type</th><th>Risk</th><th>Description</th><th>IP</th><th>Detected</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for alert in alerts %}
+        <tr>
+          <td>{{ alert.get_threat_type_display }}</td>
+          <td><span class="badge badge-risk-{{ alert.risk_level }}">{{ alert.get_risk_level_display }}</span></td>
+          <td class="small">{{ alert.description }}</td>
+          <td class="small">{{ alert.ip_address|default:"—" }}</td>
+          <td class="small">{{ alert.created_at|timesince }} ago</td>
+          <td>{% if alert.is_resolved %}<span class="badge badge-risk-safe">Resolved</span>{% else %}<span class="badge badge-risk-suspicious">Open</span>{% endif %}</td>
+          <td>
+            {% if not alert.is_resolved %}
+            <form method="post" action="{% url 'threats:resolve' alert.id %}">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-cyan">Resolve</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="text-muted text-center py-4">No threats detected. Your account looks secure!</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

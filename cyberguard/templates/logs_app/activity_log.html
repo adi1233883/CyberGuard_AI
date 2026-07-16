@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Activity Logs{% endblock %}
+{% block page_title %}Activity Logs{% endblock %}
+{% block content %}
+
+<div class="cg-card">
+  <form method="get" class="row g-2 mb-4">
+    <div class="col-md-6">
+      <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search description...">
+    </div>
+    <div class="col-md-4">
+      <select name="action" class="form-select">
+        <option value="">All Actions</option>
+        {% for value, label in action_choices %}
+        <option value="{{ value }}" {% if action_filter == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-cyan w-100">Filter</button>
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table table-cg align-middle">
+      <thead><tr><th>Action</th><th>Description</th><th>IP Address</th><th>Timestamp</th></tr></thead>
+      <tbody>
+      {% for log in page_obj %}
+        <tr>
+          <td><span class="badge badge-risk-suspicious">{{ log.get_action_display }}</span></td>
+          <td class="small">{{ log.description }}</td>
+          <td class="small">{{ log.ip_address|default:"—" }}</td>
+          <td class="small">{{ log.timestamp|date:"M d, Y H:i" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4" class="text-muted text-center py-4">No logs found.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <nav>
+    <ul class="pagination pagination-sm justify-content-center mt-3">
+      {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ query }}&action={{ action_filter }}">Previous</a></li>
+      {% endif %}
+      <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+      {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ query }}&action={{ action_filter }}">Next</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Manage Users{% endblock %}
+{% block page_title %}Manage Users{% endblock %}
+{% block content %}
+<div class="cg-card">
+  <div class="table-responsive">
+    <table class="table table-cg align-middle">
+      <thead><tr><th>Username</th><th>Email</th><th>Joined</th><th>Status</th><th>Locked</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td>{{ u.username }}</td>
+          <td>{{ u.email }}</td>
+          <td>{{ u.date_joined|date:"M d, Y" }}</td>
+          <td>{% if u.is_active %}<span class="badge badge-risk-safe">Active</span>{% else %}<span class="badge badge-risk-dangerous">Disabled</span>{% endif %}</td>
+          <td>{% if u.profile.is_locked %}<span class="badge badge-risk-high">Locked</span>{% else %}<span class="badge badge-risk-low">No</span>{% endif %}</td>
+          <td>
+            {% if u != request.user %}
+            <form method="post" action="{% url 'dashboard:admin_toggle_user' u.id %}">
+              {% csrf_token %}
+              <button class="btn btn-sm {% if u.is_active %}btn-outline-cyan{% else %}btn-cyan{% endif %}">
+                {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+              </button>
+            </form>
+            {% else %}<span class="text-muted small">You</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

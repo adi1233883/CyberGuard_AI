@@ -1,0 +1,114 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}{{ SITE_NAME }}{% endblock %} | {{ SITE_NAME }}</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+{% block extra_css %}{% endblock %}
+</head>
+<body class="{% if user.is_authenticated %}app-body{% else %}public-body{% endif %}">
+
+{% if user.is_authenticated %}
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <i class="bi bi-shield-lock-fill brand-icon"></i>
+            <span class="brand-text">Cyber<span class="text-accent">Guard</span> AI</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="{% url 'dashboard:home' %}" class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">
+                <i class="bi bi-speedometer2"></i> <span>Dashboard</span>
+            </a>
+            <a href="{% url 'threats:list' %}" class="nav-link {% if request.resolver_match.url_name == 'list' %}active{% endif %}">
+                <i class="bi bi-exclamation-diamond"></i> <span>Threat Alerts</span>
+            </a>
+            <a href="{% url 'scanner:url_scanner' %}" class="nav-link {% if request.resolver_match.url_name == 'url_scanner' %}active{% endif %}">
+                <i class="bi bi-link-45deg"></i> <span>URL Checker</span>
+            </a>
+            <a href="{% url 'scanner:file_scanner' %}" class="nav-link {% if request.resolver_match.url_name == 'file_scanner' %}active{% endif %}">
+                <i class="bi bi-file-earmark-lock2"></i> <span>File Scanner</span>
+            </a>
+            <div class="sidebar-divider">AI Tools <span class="badge-ai">New</span></div>
+            <a href="{% url 'ai_tools:phishing_detector' %}" class="nav-link {% if request.resolver_match.url_name == 'phishing_detector' %}active{% endif %}">
+                <i class="bi bi-robot"></i> <span>AI Phishing Detector</span>
+            </a>
+            <a href="{% url 'ai_tools:chatbot' %}" class="nav-link {% if request.resolver_match.url_name == 'chatbot' %}active{% endif %}">
+                <i class="bi bi-chat-dots"></i> <span>AI Security Assistant</span>
+            </a>
+            <a href="{% url 'logs_app:activity_log' %}" class="nav-link {% if request.resolver_match.url_name == 'activity_log' %}active{% endif %}">
+                <i class="bi bi-clock-history"></i> <span>Activity Logs</span>
+            </a>
+            <a href="{% url 'reports:summary' %}" class="nav-link {% if request.resolver_match.url_name == 'summary' %}active{% endif %}">
+                <i class="bi bi-file-earmark-bar-graph"></i> <span>Reports</span>
+            </a>
+            <a href="{% url 'accounts:change_password' %}" class="nav-link {% if request.resolver_match.url_name == 'change_password' %}active{% endif %}">
+                <i class="bi bi-key"></i> <span>Change Password</span>
+            </a>
+            {% if user.is_staff %}
+            <div class="sidebar-divider">Admin</div>
+            <a href="{% url 'dashboard:admin_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+                <i class="bi bi-bar-chart-line"></i> <span>Admin Analytics</span>
+            </a>
+            <a href="{% url 'dashboard:admin_users' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_users' %}active{% endif %}">
+                <i class="bi bi-people"></i> <span>Manage Users</span>
+            </a>
+            <a href="/admin/" class="nav-link"><i class="bi bi-gear"></i> <span>Django Admin</span></a>
+            {% endif %}
+        </nav>
+        <div class="sidebar-footer">
+            <a href="{% url 'accounts:logout' %}" class="nav-link logout-link">
+                <i class="bi bi-box-arrow-right"></i> <span>Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <div class="main-area">
+        <header class="topbar">
+            <button id="sidebarToggle" class="btn-icon d-lg-none"><i class="bi bi-list"></i></button>
+            <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
+            <div class="topbar-user">
+                <i class="bi bi-person-circle"></i>
+                <span>{{ user.first_name|default:user.username }}</span>
+            </div>
+        </header>
+
+        <main class="content-area">
+            {% if messages %}
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show cg-alert" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                {% endfor %}
+            {% endif %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+{% else %}
+    {% include "partials/public_navbar.html" %}
+    {% if messages %}
+        <div class="container mt-3">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% block public_content %}{% endblock %}
+    {% include "partials/public_footer.html" %}
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/app.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

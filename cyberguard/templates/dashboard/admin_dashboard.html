@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Admin Analytics{% endblock %}
+{% block page_title %}Admin Analytics Dashboard{% endblock %}
+{% block content %}
+
+<div class="row g-4 mb-2">
+  <div class="col-md-3 col-6">
+    <div class="metric-card"><div class="metric-icon" style="background:rgba(59,130,246,.12);color:#3b82f6;"><i class="bi bi-people"></i></div>
+      <div class="metric-value">{{ total_users }}</div><div class="metric-label">Total Users</div></div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="metric-card"><div class="metric-icon" style="background:rgba(34,197,94,.12);color:#22c55e;"><i class="bi bi-person-check"></i></div>
+      <div class="metric-value">{{ active_users }}</div><div class="metric-label">Active Users</div></div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="metric-card"><div class="metric-icon" style="background:rgba(244,63,94,.12);color:#f43f5e;"><i class="bi bi-lock"></i></div>
+      <div class="metric-value">{{ locked_accounts }}</div><div class="metric-label">Locked Accounts</div></div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="metric-card"><div class="metric-icon" style="background:rgba(245,158,11,.12);color:#f59e0b;"><i class="bi bi-exclamation-triangle"></i></div>
+      <div class="metric-value">{{ unresolved_threats }}</div><div class="metric-label">Unresolved Threats</div></div>
+  </div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-lg-8">
+    <div class="cg-card">
+      <h6 class="text-muted mb-3">Login Activity (Platform-wide, 7 Days)</h6>
+      <canvas id="loginChart" height="90"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="cg-card">
+      <h6 class="text-muted mb-3">Threat Distribution</h6>
+      <canvas id="threatChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-lg-6">
+    <div class="cg-card">
+      <h6 class="text-muted mb-3"><i class="bi bi-clock-history"></i> Recent Platform Activity</h6>
+      <div class="table-responsive">
+        <table class="table table-cg table-sm">
+          <thead><tr><th>User</th><th>Action</th><th>Time</th></tr></thead>
+          <tbody>
+          {% for log in recent_logs %}
+            <tr><td>{{ log.user.username|default:"—" }}</td><td>{{ log.get_action_display }}</td><td>{{ log.timestamp|timesince }} ago</td></tr>
+          {% empty %}
+            <tr><td colspan="3" class="text-muted">No activity yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="cg-card">
+      <h6 class="text-muted mb-3"><i class="bi bi-exclamation-diamond"></i> Recent Threat Alerts</h6>
+      <div class="table-responsive">
+        <table class="table table-cg table-sm">
+          <thead><tr><th>User</th><th>Type</th><th>Risk</th></tr></thead>
+          <tbody>
+          {% for alert in recent_threats %}
+            <tr>
+              <td>{{ alert.user.username }}</td>
+              <td>{{ alert.get_threat_type_display }}</td>
+              <td><span class="badge badge-risk-{{ alert.risk_level }}">{{ alert.get_risk_level_display }}</span></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3" class="text-muted">No threats detected.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+Chart.defaults.color = "#8ea0c2";
+Chart.defaults.borderColor = "rgba(94,158,255,0.12)";
+
+fetch("{% url 'dashboard:admin_chart_data' %}").then(r => r.json()).then(data => {
+  new Chart(document.getElementById('loginChart'), {
+    type: 'bar',
+    data: { labels: data.labels, datasets: [
+      { label: 'Successful', data: data.daily_logins, backgroundColor: '#22d3ee' },
+      { label: 'Failed', data: data.failed_logins, backgroundColor: '#f43f5e' },
+    ]},
+    options: { scales: { y: { beginAtZero: true } } }
+  });
+  new Chart(document.getElementById('threatChart'), {
+    type: 'doughnut',
+    data: { labels: ['Low','Medium','High'], datasets: [{
+      data: [data.threat_distribution.low, data.threat_distribution.medium, data.threat_distribution.high],
+      backgroundColor: ['#22c55e','#f59e0b','#f43f5e'], borderWidth: 0 }]},
+    options: { plugins: { legend: { position: 'bottom' } } }
+  });
+});
+</script>
+{% endblock %}

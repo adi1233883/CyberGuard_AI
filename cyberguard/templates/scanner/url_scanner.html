@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}URL Phishing Checker{% endblock %}
+{% block page_title %}URL Phishing Checker{% endblock %}
+{% block content %}
+
+<div class="cg-card">
+  <h6 class="text-muted mb-3"><i class="bi bi-link-45deg"></i> Check a URL for phishing indicators</h6>
+  <form method="post" class="d-flex gap-2 flex-wrap">
+    {% csrf_token %}
+    <div class="flex-grow-1">{{ form.url }}</div>
+    <button type="submit" class="btn btn-cyan px-4">Scan URL</button>
+  </form>
+</div>
+
+{% if result %}
+<div class="cg-card">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+    <div>
+      <h6 class="text-muted mb-1">Result for:</h6>
+      <div class="fw-semibold text-break">{{ result.url }}</div>
+    </div>
+    <span class="badge badge-risk-{{ result.verdict }} px-3 py-2 fs-6">{{ result.get_verdict_display }}</span>
+  </div>
+  <div class="mb-3">
+    <div class="d-flex justify-content-between small text-muted mb-1"><span>Risk Score</span><span>{{ result.score }}/100</span></div>
+    <div class="progress progress-cg">
+      <div class="progress-bar {% if result.verdict == 'dangerous' %}bg-danger{% elif result.verdict == 'suspicious' %}bg-warning{% else %}bg-success{% endif %}"
+           style="width:{{ result.score }}%"></div>
+    </div>
+  </div>
+  <h6 class="text-muted mb-2">Findings</h6>
+  <ul class="mb-0">
+    {% for reason in result.reasons_list %}<li class="small">{{ reason }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="cg-card">
+  <h6 class="text-muted mb-3">Recent Scans</h6>
+  <div class="table-responsive">
+    <table class="table table-cg align-middle">
+      <thead><tr><th>URL</th><th>Verdict</th><th>Score</th><th>Scanned</th></tr></thead>
+      <tbody>
+      {% for h in history %}
+      <tr>
+        <td class="small text-break" style="max-width:400px;">{{ h.url }}</td>
+        <td><span class="badge badge-risk-{{ h.verdict }}">{{ h.get_verdict_display }}</span></td>
+        <td>{{ h.score }}</td>
+        <td class="small">{{ h.scanned_at|timesince }} ago</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" class="text-muted text-center py-3">No scans yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

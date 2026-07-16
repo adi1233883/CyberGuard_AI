@@ -1,0 +1,18 @@
+<nav class="navbar navbar-expand-lg public-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="{% url 'core:landing' %}">
+      <i class="bi bi-shield-lock-fill brand-icon"></i> Cyber<span class="text-accent">Guard</span> AI
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navMain">
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+        <li class="nav-item"><a class="nav-link" href="{% url 'core:landing' %}#features">Features</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'core:about' %}">About</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'accounts:login' %}">Login</a></li>
+        <li class="nav-item"><a class="btn btn-cyan px-3" href="{% url 'accounts:register' %}">Get Started</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>

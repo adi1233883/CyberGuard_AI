@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}File Scanner{% endblock %}
+{% block page_title %}File Scanner{% endblock %}
+{% block content %}
+
+<div class="cg-card">
+  <h6 class="text-muted mb-3"><i class="bi bi-file-earmark-lock2"></i> Upload a file to check for risk indicators</h6>
+  <form method="post" enctype="multipart/form-data" class="d-flex gap-2 flex-wrap">
+    {% csrf_token %}
+    <div class="flex-grow-1">{{ form.file }}</div>
+    <button type="submit" class="btn btn-cyan px-4">Scan File</button>
+  </form>
+  <p class="text-muted small mt-2 mb-0">Maximum file size: 25 MB. No file contents are stored — only metadata is analyzed.</p>
+</div>
+
+{% if result %}
+<div class="cg-card">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+    <div>
+      <h6 class="text-muted mb-1">Result for:</h6>
+      <div class="fw-semibold text-break">{{ result.file_name }}</div>
+      <div class="text-muted small">{{ result.file_size_display }}</div>
+    </div>
+    <span class="badge badge-risk-{{ result.verdict }} px-3 py-2 fs-6">{{ result.get_verdict_display }}</span>
+  </div>
+  <h6 class="text-muted mb-2">Findings</h6>
+  <ul class="mb-0">
+    {% for reason in result.reasons_list %}<li class="small">{{ reason }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="cg-card">
+  <h6 class="text-muted mb-3">Recent Scans</h6>
+  <div class="table-responsive">
+    <table class="table table-cg align-middle">
+      <thead><tr><th>File</th><th>Size</th><th>Verdict</th><th>Scanned</th></tr></thead>
+      <tbody>
+      {% for h in history %}
+      <tr>
+        <td class="small text-break">{{ h.file_name }}</td>
+        <td class="small">{{ h.file_size_display }}</td>
+        <td><span class="badge badge-risk-{{ h.verdict }}">{{ h.get_verdict_display }}</span></td>
+        <td class="small">{{ h.scanned_at|timesince }} ago</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" class="text-muted text-center py-3">No scans yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Security Dashboard{% endblock %}
+{% block content %}
+
+<div class="cg-card glow-panel d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1">Welcome back, {{ user.first_name|default:user.username }} <i class="bi bi-hand-thumbs-up text-accent"></i></h4>
+    <p class="text-muted mb-0">Here's your account security snapshot for today.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'scanner:url_scanner' %}" class="btn btn-outline-cyan btn-sm"><i class="bi bi-link-45deg"></i> Scan URL</a>
+    <a href="{% url 'scanner:file_scanner' %}" class="btn btn-cyan btn-sm"><i class="bi bi-file-earmark-lock2"></i> Scan File</a>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-4">
+    <div class="cg-card text-center h-100">
+      <h6 class="text-muted mb-3">Security Health Score</h6>
+      <div class="score-ring-wrap">
+        <svg width="160" height="160" viewBox="0 0 160 160">
+          <circle cx="80" cy="80" r="70" stroke="#101d3d" stroke-width="14" fill="none"/>
+          <circle cx="80" cy="80" r="70" stroke="url(#grad)" stroke-width="14" fill="none"
+            stroke-dasharray="{{ score_data.score|floatformat:0 }}, 100"
+            pathLength="100" stroke-linecap="round" transform="rotate(-90 80 80)"/>
+          <defs>
+            <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#3b82f6"/>
+              <stop offset="100%" stop-color="#22d3ee"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="score-value">
+          <span class="num">{{ score_data.score }}</span>
+          <span class="label">{{ score_data.label }}</span>
+        </div>
+      </div>
+      <a href="{% url 'reports:summary' %}" class="btn btn-outline-cyan btn-sm mt-3">View Full Report</a>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="row g-4 h-100">
+      <div class="col-md-3 col-6">
+        <div class="metric-card h-100">
+          <div class="metric-icon" style="background:rgba(244,63,94,.12); color:#f43f5e;"><i class="bi bi-shield-exclamation"></i></div>
+          <div class="metric-value">{{ failed_attempts }}</div>
+          <div class="metric-label">Failed Logins</div>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="metric-card h-100">
+          <div class="metric-icon" style="background:rgba(245,158,11,.12); color:#f59e0b;"><i class="bi bi-exclamation-triangle"></i></div>
+          <div class="metric-value">{{ threat_counts.medium|add:threat_counts.high }}</div>
+          <div class="metric-label">Active Threats</div>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="metric-card h-100">
+          <div class="metric-icon" style="background:rgba(34,211,238,.12); color:#22d3ee;"><i class="bi bi-link-45deg"></i></div>
+          <div class="metric-value">{{ url_scan_count }}</div>
+          <div class="metric-label">URLs Scanned</div>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="metric-card h-100">
+          <div class="metric-icon" style="background:rgba(34,197,94,.12); color:#22c55e;"><i class="bi bi-laptop"></i></div>
+          <div class="metric-value">{{ active_sessions }}</div>
+          <div class="metric-label">Active Sessions (24h)</div>
+        </div>
+      </div>
+
+      <div class="col-12">
+        <div class="cg-card h-100 mb-0">
+          <h6 class="text-muted mb-3">Login Activity (Last 7 Days)</h6>
+          <canvas id="loginChart" height="90"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="cg-card">
+      <h6 class="text-muted mb-3">Threat Distribution</h6>
+      <canvas id="threatChart"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="cg-card">
+      <h6 class="text-muted mb-3">URL Scan Results</h6>
+      <canvas id="urlChart"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="cg-card">
+      <h6 class="text-muted mb-3">File Scan Results</h6>
+      <canvas id="fileChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-lg-7">
+    <div class="cg-card">
+      <h6 class="text-muted mb-3"><i class="bi bi-clock-history"></i> Recent Activity</h6>
+      {% for log in recent_activities %}
+      <div class="timeline-item mb-2">
+        <div class="fw-semibold">{{ log.get_action_display }}</div>
+        <div class="text-muted small">{{ log.description }} &middot; {{ log.timestamp|timesince }} ago</div>
+      </div>
+      {% empty %}
+      <p class="text-muted small mb-0">No recent activity yet.</p>
+      {% endfor %}
+      <a href="{% url 'logs_app:activity_log' %}" class="btn btn-outline-cyan btn-sm mt-3">View All Logs</a>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="cg-card mb-3">
+      <h6 class="text-muted mb-2"><i class="bi bi-info-circle"></i> Account Info</h6>
+      <ul class="list-unstyled mb-0 small">
+        <li class="mb-2"><span class="text-muted">Last Login:</span> {{ last_login.timestamp|default:"—" }}</li>
+        <li class="mb-2"><span class="text-muted">Last IP:</span> {{ profile.last_login_ip|default:"—" }}</li>
+        <li class="mb-0"><span class="text-muted">Email Verified:</span>
+          {% if profile.email_verified %}<span class="badge badge-risk-safe">Yes</span>{% else %}<span class="badge badge-risk-dangerous">No</span>{% endif %}
+        </li>
+      </ul>
+    </div>
+    <div class="tip-box">
+      <i class="bi bi-lightbulb text-accent fs-4"></i>
+      <div>
+        <div class="fw-semibold mb-1">Security Tip</div>
+        <div class="text-muted small">{{ tip }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+const CG_MUTED = "#8ea0c2";
+Chart.defaults.color = CG_MUTED;
+Chart.defaults.borderColor = "rgba(94,158,255,0.12)";
+
+fetch("{% url 'dashboard:chart_data' %}").then(r => r.json()).then(data => {
+
+  new Chart(document.getElementById('loginChart'), {
+    type: 'line',
+    data: {
+      labels: data.labels,
+      datasets: [{
+        label: 'Successful Logins',
+        data: data.daily_logins,
+        borderColor: '#22d3ee',
+        backgroundColor: 'rgba(34,211,238,0.15)',
+        tension: 0.4, fill: true, pointRadius: 3,
+      }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+
+  new Chart(document.getElementById('threatChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Low', 'Medium', 'High'],
+      datasets: [{ data: [data.threat_distribution.low, data.threat_distribution.medium, data.threat_distribution.high],
+        backgroundColor: ['#22c55e', '#f59e0b', '#f43f5e'], borderWidth: 0 }]
+    },
+    options: { plugins: { legend: { position: 'bottom' } } }
+  });
+
+  new Chart(document.getElementById('urlChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Safe', 'Suspicious', 'Dangerous'],
+      datasets: [{ data: [data.url_scan_results.safe, data.url_scan_results.suspicious, data.url_scan_results.dangerous],
+        backgroundColor: ['#22c55e', '#f59e0b', '#f43f5e'], borderWidth: 0 }]
+    },
+    options: { plugins: { legend: { position: 'bottom' } } }
+  });
+
+  new Chart(document.getElementById('fileChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Safe', 'Suspicious', 'Dangerous'],
+      datasets: [{ data: [data.file_scan_results.safe, data.file_scan_results.suspicious, data.file_scan_results.dangerous],
+        backgroundColor: ['#22c55e', '#f59e0b', '#f43f5e'], borderWidth: 0 }]
+    },
+    options: { plugins: { legend: { position: 'bottom' } } }
+  });
+});
+</script>
+{% endblock %}

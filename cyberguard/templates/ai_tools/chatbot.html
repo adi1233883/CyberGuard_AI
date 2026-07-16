@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}AI Security Assistant{% endblock %}
+{% block page_title %}AI Security Assistant{% endblock %}
+{% block content %}
+
+<div class="cg-card glow-panel mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div class="d-flex align-items-center gap-2">
+    <i class="bi bi-chat-dots text-accent fs-4"></i>
+    <div>
+      <h5 class="fw-bold mb-0">CyberGuard AI Security Assistant <span class="badge-ai">Gemini-Powered</span></h5>
+      <p class="text-muted small mb-0">Ask anything about cybersecurity, malware, ethical hacking, or digital safety.</p>
+    </div>
+  </div>
+  <button id="clearChatBtn" class="btn btn-outline-cyan btn-sm"><i class="bi bi-trash3"></i> Clear Chat</button>
+</div>
+
+<div class="chat-wrapper">
+  <div class="chat-messages" id="chatMessages">
+    <div class="chat-bubble-row ai">
+      <div class="chat-avatar ai"><i class="bi bi-shield-lock-fill"></i></div>
+      <div>
+        <div class="chat-bubble">
+          Hi! I'm your CyberGuard AI Security Assistant. Ask me about malware, network security,
+          ethical hacking, cryptography, or how to stay safe online.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chat-suggestions">
+    <span class="chat-suggestion-chip">What is SQL Injection?</span>
+    <span class="chat-suggestion-chip">How do I identify phishing emails?</span>
+    <span class="chat-suggestion-chip">How can I protect my Gmail account?</span>
+    <span class="chat-suggestion-chip">Explain Zero Trust Security</span>
+    <span class="chat-suggestion-chip">Hashing vs encryption?</span>
+  </div>
+
+  <form id="chatForm" class="chat-input-bar">
+    {% csrf_token %}
+    <textarea id="chatInput" class="form-control" rows="1" placeholder="Ask a cybersecurity question..."></textarea>
+    <button type="submit" id="chatSendBtn" class="btn btn-cyan px-4"><i class="bi bi-send-fill"></i></button>
+  </form>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script>
+  window.CHATBOT_SEND_URL = "{% url 'ai_tools:chatbot_api' %}";
+  window.CHATBOT_CLEAR_URL = "{% url 'ai_tools:chatbot_clear_api' %}";
+  window.CHATBOT_HISTORY = {{ history_json|default:"[]"|safe }};
+</script>
+<script src="{% static 'js/chatbot.js' %}"></script>
+{% endblock %}

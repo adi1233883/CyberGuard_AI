@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}AI Phishing Detector{% endblock %}
+{% block page_title %}AI Phishing Detector{% endblock %}
+{% block content %}
+
+<div class="cg-card glow-panel mb-4">
+  <div class="d-flex align-items-center gap-2 mb-2">
+    <i class="bi bi-robot text-accent fs-4"></i>
+    <h5 class="fw-bold mb-0">AI Phishing Email Analyzer</h5>
+    <span class="badge-ai">Gemini-Powered</span>
+  </div>
+  <p class="text-muted mb-0">Paste a suspicious email or upload a <code>.txt</code>/<code>.eml</code> file. Our AI will
+    analyze it for phishing indicators and give you a risk verdict with clear recommendations.</p>
+</div>
+
+<div class="cg-card">
+  <form id="phishingForm" novalidate>
+    {% csrf_token %}
+    <div class="mb-3">
+      <label class="form-label">Paste Email Content</label>
+      <textarea name="email_text" id="emailTextArea" class="form-control" rows="10"
+                placeholder="From: someone@example.com&#10;Subject: Urgent - Verify your account&#10;&#10;Dear user, your account will be suspended..."></textarea>
+    </div>
+
+    <div class="text-center text-muted small mb-3">— OR —</div>
+
+    <div class="ai-drop-zone mb-3" id="dropZone">
+      <i class="bi bi-cloud-arrow-up fs-3 d-block mb-2"></i>
+      <span id="dropZoneLabel">Drag &amp; drop a .txt or .eml file here, or click to browse</span>
+      <input type="file" name="email_file" id="emailFileInput" accept=".txt,.eml" class="d-none">
+    </div>
+
+    <div id="formError" class="text-danger small mb-3 d-none"></div>
+
+    <button type="submit" id="analyzeBtn" class="btn btn-cyan px-4">
+      <span id="analyzeBtnText"><i class="bi bi-search"></i> Analyze Email</span>
+    </button>
+  </form>
+</div>
+
+<div id="resultContainer" class="d-none"></div>
+
+<div class="cg-card">
+  <h6 class="text-muted mb-3">Recent AI Scans</h6>
+  <div class="table-responsive">
+    <table class="table table-cg align-middle">
+      <thead><tr><th>Source</th><th>Risk Level</th><th>Probability</th><th>Scanned</th></tr></thead>
+      <tbody id="historyBody">
+      {% for h in history %}
+      <tr>
+        <td class="small">{{ h.source_name|default:"Pasted text" }}</td>
+        <td><span class="badge badge-risk-{{ h.badge_class }}">{{ h.risk_level }}</span></td>
+        <td>{{ h.phishing_probability }}%</td>
+        <td class="small">{{ h.created_at|timesince }} ago</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" class="text-muted text-center py-3">No AI scans yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>window.PHISHING_ANALYZE_URL = "{% url 'ai_tools:phishing_analyze_api' %}";</script>
+<script src="{% static 'js/phishing_detector.js' %}"></script>
+{% endblock %}
